@@ -41,7 +41,13 @@ const Marketplace = () => {
             offerCount: listing.offersCount || 0, timeAgo: new Date(listing.createdAt).toLocaleDateString() };
         }));
       })
-      .catch(() => { if (!cancelled) setLoadError(t('common.loadListingsError', 'Could not load listings. Please try again.')); })
+      .catch((error) => {
+        if (!cancelled) {
+          setLoadError(error.code === 'INVALID_API_RESPONSE'
+            ? t('common.serviceUnavailable', 'Marketplace service is temporarily unavailable.')
+            : t('common.loadListingsError', 'Could not load listings. Please try again.'));
+        }
+      })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, [t]);

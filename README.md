@@ -59,7 +59,9 @@ Media uploads use Cloudinary when `CLOUDINARY_URL` is available. Otherwise the s
 
 The frontend is a Vite project at the repository root. On Vercel, use `npm run build` and the `dist` output directory. Set `VITE_API_BASE_URL` to the public API base URL ending in `/api`.
 
-On Render, use `server` as the root directory, `npm ci` as the build command, and `npm start` as the start command.
+The included `render.yaml` defines the backend web service with `server` as its root, `npm ci` as its build command, `npm start` as its start command, and `/api/health` as its health check. Import the repository as a Render Blueprint to create the service.
+
+After the backend reports a connected database at its public `/api/health` endpoint, set the Vercel project's `VITE_API_BASE_URL` to that backend's public origin followed by `/api`, then rebuild the frontend. Without this setting, production requests to the frontend's `/api` path can return the SPA HTML page.
 
 ## Market prices
 

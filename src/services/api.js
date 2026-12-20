@@ -21,7 +21,14 @@ api.interceptors.request.use((config) => {
 });
 
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    if (response.headers['content-type']?.includes('text/html')) {
+      const error = new Error('The marketplace API returned a web page instead of data.');
+      error.code = 'INVALID_API_RESPONSE';
+      return Promise.reject(error);
+    }
+    return response;
+  },
   (error) => {
     const requestUrl = error.config?.url || '';
     const isPublicAuthRequest = /\/auth\/(login|register)(\?|$)/.test(requestUrl);
