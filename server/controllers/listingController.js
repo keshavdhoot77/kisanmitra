@@ -133,7 +133,8 @@ const updateListing = async (req, res, next) => {
 
     const editableFields = [
       'title', 'description', 'category', 'subCategory', 'transactionType',
-      'price', 'unit', 'quantity', 'negotiable', 'images', 'video',
+      'price', 'priceUnit', 'unit', 'quantity', 'negotiable', 'images', 'video',
+      'brand', 'model', 'condition',
       'variety', 'harvestDate', 'grade', 'organic', 'location',
     ];
     if (req.user.role === 'admin') editableFields.push('status');

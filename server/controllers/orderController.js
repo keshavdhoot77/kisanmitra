@@ -64,13 +64,21 @@ const getMyOrders = async (req, res, next) => {
 
     if (status) filter.status = status;
 
-    const orders = await Order.find(filter)
+    const page = Number(req.query.page || 1);
+    const limit = Number(req.query.limit || 20);
+    if (!Number.isInteger(page) || page < 1 || !Number.isInteger(limit) || limit < 1 || limit > 100) {
+      return res.status(400).json({ success: false, message: 'Page must be positive and limit must be between 1 and 100.' });
+    }
+
+    const [orders, total] = await Promise.all([Order.find(filter)
       .populate('listing', 'title images price unit category')
       .populate('buyer', 'name avatar')
       .populate('seller', 'name avatar')
-      .sort({ createdAt: -1 });
+      .sort({ createdAt: -1, _id: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit), Order.countDocuments(filter)]);
 
-    res.status(200).json({ success: true, data: orders });
+    res.status(200).json({ success: true, data: orders, total, page, pages: Math.ceil(total / limit) });
   } catch (error) {
     next(error);
   }

@@ -149,7 +149,19 @@
     "deleteError": "Could not delete listing",
     "pricePerUnit": "Price per unit",
     "updated": "Listing updated",
-    "updateError": "Could not update listing"
+    "updateError": "Could not update listing",
+    "editValidation": "Enter a title, a price greater than zero, and a quantity greater than zero.",
+    "gradeC": "Grade C",
+    "brand": "Brand",
+    "model": "Model",
+    "condition": "Condition",
+    "conditionNew": "New",
+    "conditionUsed": "Used",
+    "conditionRefurbished": "Refurbished",
+    "rentalPeriod": "Rental rate period",
+    "machineDetails": "Machine details",
+    "oneMachine": "One machine",
+    "machineUnit": "machine"
   },
   "offers": {
     "makeOffer": "Make Offer",
@@ -210,7 +222,17 @@
       "accept": "Could not accept offer.",
       "reject": "Could not reject offer.",
       "counter": "Could not send counter offer."
-    }
+    },
+    "counterTitle": "Make a counteroffer",
+    "counterDescription": "Enter the price you would accept.",
+    "counterPrice": "Counter price",
+    "messageOptional": "Message (optional)",
+    "counterMessagePlaceholder": "Add a note for the buyer",
+    "sendCounter": "Send counteroffer",
+    "counterSent": "Counteroffer sent.",
+    "counterError": "Could not send the counteroffer.",
+    "counterValidation": "Enter a valid price and an available quantity.",
+    "seller": "Seller"
   },
   "price": {
     "referencePrice": "Reference Price",
@@ -636,7 +658,12 @@
     "requiredFields": "Add a title, quantity, and price before publishing.",
     "published": "Listing published successfully.",
     "publishError": "Could not publish listing.",
-    "productPhotos": "Product Photos"
+    "productPhotos": "Product Photos",
+    "brandPlaceholder": "e.g. Mahindra",
+    "modelPlaceholder": "e.g. 575 DI",
+    "oneMachineNote": "This listing is for one machine. Its brand and model identify the item.",
+    "machineRentalRate": "Rental rate",
+    "machineSalePrice": "Machine sale price"
   },
   "howItWorks": {
     "title": "How It Works",

@@ -3,16 +3,24 @@ const path = require('path');
 const crypto = require('crypto');
 const multer = require('multer');
 
-// Directory for uploaded media files (server/uploads)
+// Keep existing disk uploads working until cloud storage is configured.
+const useCloudStorage = Boolean(process.env.CLOUDINARY_URL);
+const useMemoryStorage = useCloudStorage;
+
+if (!useCloudStorage && process.env.NODE_ENV === 'production') {
+  console.warn('[Uploads] Cloud storage is unavailable. Local uploads may be lost on redeploy.');
+}
+
+// Directory for local uploaded media files (server/uploads)
 const uploadDir = path.join(__dirname, '../uploads');
 
 // Create uploads/ directory if it doesn't exist using fs.mkdirSync
-if (!fs.existsSync(uploadDir)) {
+if (!useMemoryStorage && !fs.existsSync(uploadDir)) {
   fs.mkdirSync(uploadDir, { recursive: true });
 }
 
 // Configure multer disk storage
-const storage = multer.diskStorage({
+const diskStorage = multer.diskStorage({
   destination: (req, file, cb) => {
     cb(null, uploadDir);
   },
@@ -23,6 +31,7 @@ const storage = multer.diskStorage({
     cb(null, `${file.fieldname}-${Date.now()}-${randomHex}${ext}`);
   },
 });
+const storage = useMemoryStorage ? multer.memoryStorage() : diskStorage;
 
 // Allowed MIME types
 const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];

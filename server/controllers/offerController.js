@@ -237,31 +237,55 @@ const getMyOffers = asyncHandler(async (req, res) => {
  */
 const createOrderFromAcceptedOffer = async (offer, listing, agreedPrice, quantity) => {
   const unit = offer.unit || listing.unit || 'KG';
+  const session = await Listing.startSession();
+  let order;
+  try {
+    await session.withTransaction(async () => {
+      const currentOffer = await Offer.findById(offer._id).session(session);
+      const currentListing = await Listing.findById(listing._id).session(session);
+      const conflict = () => Object.assign(new Error('This offer or listing has changed. Please refresh and try again.'), { statusCode: 409 });
+      if (!currentOffer || !currentListing || currentOffer.status !== offer.status ||
+          currentOffer.price !== offer.price || currentOffer.quantity !== offer.quantity ||
+          currentOffer.counterOffer?.price !== offer.counterOffer?.price ||
+          currentOffer.counterOffer?.quantity !== offer.counterOffer?.quantity ||
+          currentOffer.counterOffer?.counteredBy !== offer.counterOffer?.counteredBy ||
+          currentListing.status !== 'active' || currentListing.unit !== unit ||
+          !Number.isFinite(quantity) || quantity <= 0 || quantity > currentListing.quantity ||
+          !Number.isFinite(agreedPrice) || agreedPrice <= 0) throw conflict();
+
+      currentOffer.price = agreedPrice;
+      currentOffer.quantity = quantity;
+      currentOffer.status = 'accepted';
+      await currentOffer.save({ session });
+      currentListing.quantity -= quantity;
+      if (currentListing.quantity === 0) currentListing.status = 'sold';
+      await currentListing.save({ session });
+      [order] = await Order.create([{
+        listing: currentOffer.listing,
+        buyer: currentOffer.buyer,
+        seller: currentOffer.seller,
+        offer: currentOffer._id,
+        agreedPrice,
+        quantity,
+        unit,
+        totalAmount: agreedPrice * quantity,
+        status: 'created',
+        statusHistory: [{ status: 'created', timestamp: new Date(), note: `Order generated from accepted offer #${currentOffer._id}` }],
+      }], { session });
+      if (currentListing.status === 'sold') {
+        await Offer.updateMany(
+          { listing: offer.listing, _id: { $ne: offer._id }, status: { $in: ['pending', 'countered'] } },
+          { $set: { status: 'rejected' } },
+          { session }
+        );
+      }
+    });
+  } finally {
+    await session.endSession();
+  }
   offer.price = agreedPrice;
   offer.quantity = quantity;
   offer.status = 'accepted';
-  await offer.save();
-
-  await Offer.updateMany(
-    { listing: offer.listing, _id: { $ne: offer._id }, status: { $in: ['pending', 'countered'] } },
-    { $set: { status: 'rejected' } }
-  );
-
-  const order = await Order.create({
-    listing: offer.listing,
-    buyer: offer.buyer,
-    seller: offer.seller,
-    offer: offer._id,
-    agreedPrice,
-    quantity,
-    unit,
-    totalAmount: agreedPrice * quantity,
-    status: 'created',
-    statusHistory: [{ status: 'created', timestamp: new Date(), note: `Order generated from accepted offer #${offer._id}` }],
-  });
-
-  listing.status = 'sold';
-  await listing.save();
   emitSocketNotification(offer.buyer, 'offer_accepted', {
     offer, order,
     message: `Your offer of ₹${agreedPrice}/${unit} on "${listing.title}" has been accepted.`,
@@ -296,8 +320,9 @@ const acceptOffer = asyncHandler(async (req, res) => {
     });
   }
 
-  // Ensure offer is in a state that can be accepted
-  if (offer.status !== 'pending') {
+  // The seller accepts the buyer's latest counter, or the original offer.
+  const acceptingBuyerCounter = offer.status === 'countered' && (offer.counterOffer?.counteredBy || 'seller') === 'buyer';
+  if (offer.status !== 'pending' && !acceptingBuyerCounter) {
     return res.status(400).json({
       success: false,
       message: `Cannot accept offer. Current status is '${offer.status}'.`,
@@ -312,12 +337,13 @@ const acceptOffer = asyncHandler(async (req, res) => {
       message: 'Referenced listing no longer exists.',
     });
   }
-  if (listing.status !== 'active' || offer.quantity > listing.quantity || offer.unit !== listing.unit) {
+  const agreedQuantity = acceptingBuyerCounter ? offer.counterOffer.quantity : offer.quantity;
+  const agreedPrice = acceptingBuyerCounter ? offer.counterOffer.price : offer.price;
+  if (listing.status !== 'active' || agreedQuantity > listing.quantity || offer.unit !== listing.unit) {
     return res.status(409).json({ success: false, message: 'This listing is no longer available for the requested offer.' });
   }
 
-  const agreedPrice = offer.price;
-  const quantity = offer.quantity;
+  const quantity = agreedQuantity;
   const unit = offer.unit || listing.unit || 'KG';
   const order = await createOrderFromAcceptedOffer(offer, listing, agreedPrice, quantity);
 
@@ -337,7 +363,7 @@ const acceptCounterOffer = asyncHandler(async (req, res) => {
   if (offer.buyer.toString() !== req.user._id.toString()) {
     return res.status(403).json({ success: false, message: 'Only the buyer who made this offer can accept the counter offer.' });
   }
-  if (offer.status !== 'countered' || !offer.counterOffer?.price || !offer.counterOffer?.quantity) {
+  if (offer.status !== 'countered' || (offer.counterOffer?.counteredBy || 'seller') !== 'seller' || !offer.counterOffer?.price || !offer.counterOffer?.quantity) {
     return res.status(400).json({ success: false, message: 'This offer has no active counter offer.' });
   }
 
@@ -369,16 +395,18 @@ const rejectOffer = asyncHandler(async (req, res) => {
     });
   }
 
-  // Verify that requester is the seller
-  if (offer.seller.toString() !== req.user._id.toString()) {
+  const isSeller = offer.seller.toString() === req.user._id.toString();
+  const isBuyer = offer.buyer.toString() === req.user._id.toString();
+  const canRejectPending = offer.status === 'pending' && isSeller;
+  const canRejectNegotiation = offer.status === 'countered' && (isSeller || isBuyer);
+  if (!canRejectPending && !canRejectNegotiation) {
     return res.status(403).json({
       success: false,
-      message: 'Access denied. Only the seller can reject this offer.',
+      message: 'Only the buyer or seller involved in an active offer can reject it.',
     });
   }
 
-  // Check current status
-  if (offer.status !== 'pending') {
+  if (!['pending', 'countered'].includes(offer.status)) {
     return res.status(400).json({
       success: false,
       message: `Cannot reject an offer with status '${offer.status}'.`,
@@ -391,18 +419,18 @@ const rejectOffer = asyncHandler(async (req, res) => {
 
   const listingTitle = offer.listing ? offer.listing.title : 'the listing';
 
-  // Emit socket event 'offer_rejected' to buyer room
-  emitSocketNotification(offer.buyer, 'offer_rejected', {
+  const recipient = isSeller ? offer.buyer : offer.seller;
+  const rejectingName = isSeller ? 'Seller' : 'Buyer';
+  emitSocketNotification(recipient, 'offer_rejected', {
     offer,
-    message: `Your offer on "${listingTitle}" has been declined by the seller.`,
+    message: `The ${rejectingName.toLowerCase()} rejected the offer on "${listingTitle}".`,
   });
 
-  // Create Notification for buyer
   await Notification.create({
-    recipient: offer.buyer,
+    recipient,
     type: 'offer_rejected',
-    title: 'Offer Declined',
-    message: `Your offer of ₹${offer.price} on "${listingTitle}" was declined by the seller.`,
+    title: 'Offer Rejected',
+    message: `The ${rejectingName.toLowerCase()} rejected the offer on "${listingTitle}".`,
     relatedModel: 'Offer',
     relatedId: offer._id,
   });
@@ -415,9 +443,9 @@ const rejectOffer = asyncHandler(async (req, res) => {
 });
 
 /**
- * @desc    Counter an offer with revised price/quantity/message (Seller only)
+ * @desc    Counter the current offer with revised price/quantity/message (buyer or seller, in turn)
  * @route   POST /api/offers/:id/counter
- * @access  Private (Listing seller)
+ * @access  Private (Offer participants)
  */
 const counterOffer = asyncHandler(async (req, res) => {
   const { id } = req.params;
@@ -442,19 +470,22 @@ const counterOffer = asyncHandler(async (req, res) => {
     });
   }
 
-  // Verify that requester is the seller
-  if (offer.seller.toString() !== req.user._id.toString()) {
+  const isSeller = offer.seller.toString() === req.user._id.toString();
+  const isBuyer = offer.buyer.toString() === req.user._id.toString();
+  if (!isSeller && !isBuyer) {
     return res.status(403).json({
       success: false,
-      message: 'Access denied. Only the seller can make a counter offer.',
+      message: 'Only the buyer or seller involved in this offer can counter it.',
     });
   }
 
-  // Check current status
-  if (offer.status !== 'pending') {
+  const lastCounteredBy = offer.counterOffer?.counteredBy || 'seller';
+  const canCounter = (offer.status === 'pending' && isSeller)
+    || (offer.status === 'countered' && ((lastCounteredBy === 'seller' && isBuyer) || (lastCounteredBy === 'buyer' && isSeller)));
+  if (!canCounter) {
     return res.status(400).json({
       success: false,
-      message: `Cannot counter an offer with status '${offer.status}'.`,
+      message: offer.status === 'countered' ? 'Wait for the other person to respond to the latest counteroffer.' : `Cannot counter an offer with status '${offer.status}'.`,
     });
   }
 
@@ -467,6 +498,7 @@ const counterOffer = asyncHandler(async (req, res) => {
   // Update status and counterOffer details
   offer.status = 'countered';
   offer.counterOffer = {
+    counteredBy: isSeller ? 'seller' : 'buyer',
     price: Number(price),
     quantity: finalQuantity,
     message: message ? message.trim() : '',
@@ -477,19 +509,19 @@ const counterOffer = asyncHandler(async (req, res) => {
 
   const listingTitle = offer.listing ? offer.listing.title : 'the listing';
 
-  // Emit socket event 'offer_countered' to buyer room
-  emitSocketNotification(offer.buyer, 'offer_countered', {
+  const recipient = isSeller ? offer.buyer : offer.seller;
+  const counteringName = isSeller ? 'Seller' : 'Buyer';
+  emitSocketNotification(recipient, 'offer_countered', {
     offer,
     counterOffer: offer.counterOffer,
-    message: `Seller proposed a counter offer of ₹${offer.counterOffer.price} for "${listingTitle}".`,
+    message: `${counteringName} proposed a counter offer of ₹${offer.counterOffer.price} for "${listingTitle}".`,
   });
 
-  // Create Notification for buyer
   await Notification.create({
-    recipient: offer.buyer,
+    recipient,
     type: 'offer_countered',
     title: 'Counter Offer Received',
-    message: `The seller countered with ₹${offer.counterOffer.price} for ${offer.counterOffer.quantity} ${offer.unit} on "${listingTitle}".`,
+    message: `The ${counteringName.toLowerCase()} countered with ₹${offer.counterOffer.price} for ${offer.counterOffer.quantity} ${offer.unit} on "${listingTitle}".`,
     relatedModel: 'Offer',
     relatedId: offer._id,
   });

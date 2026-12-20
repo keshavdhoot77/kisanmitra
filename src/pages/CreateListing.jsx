@@ -36,26 +36,37 @@ const CreateListing = () => {
     unit: 'Quintal',
     price: '',
     negotiable: true,
+    brand: '',
+    model: '',
+    condition: 'used',
+    rentalRateUnit: 'Day',
     variety: '',
     harvestDate: '',
     grade: 'A',
     organic: false,
     location: user?.location?.district ? `${user.location.district}, ${user.location.state || ''}` : '',
   });
+  const isMachinery = formData.category === 'machinery';
+  const isMachineSellOrRent = isMachinery && ['sell', 'rent'].includes(formData.type);
 
   const nextStep = () => setStep(prev => Math.min(prev + 1, totalSteps));
   const prevStep = () => setStep(prev => Math.max(prev - 1, 1));
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
-    setFormData(prev => ({
-      ...prev,
-      [name]: type === 'checkbox' ? checked : value
-    }));
+    setFormData((previous) => {
+      const updated = { ...previous, [name]: type === 'checkbox' ? checked : value };
+      if (name === 'type' && previous.category === 'machinery' && ['sell', 'rent'].includes(value)) {
+        updated.quantity = '1';
+        updated.unit = 'Piece';
+      }
+      return updated;
+    });
   };
 
   const publishListing = async () => {
-    if (!formData.title.trim() || Number(formData.quantity) <= 0 || Number(formData.price) <= 0) {
+    const listingQuantity = isMachineSellOrRent ? 1 : Number(formData.quantity);
+    if (!formData.title.trim() || listingQuantity <= 0 || Number(formData.price) <= 0) {
       toast.error(t('createListing.requiredFields', 'Add a title, quantity, and price before publishing.'));
       setStep(2);
       return;
@@ -81,7 +92,11 @@ const CreateListing = () => {
       }
       await createListing({
         title: formData.title.trim(), description: formData.description, category, subCategory,
-        transactionType: formData.type, quantity: Number(formData.quantity), unit: formData.unit,
+        transactionType: formData.type, quantity: listingQuantity, unit: isMachineSellOrRent ? 'Piece' : formData.unit,
+        priceUnit: isMachineSellOrRent ? (formData.type === 'rent' ? formData.rentalRateUnit : 'Piece') : formData.unit,
+        brand: isMachineSellOrRent ? formData.brand.trim() : undefined,
+        model: isMachineSellOrRent ? formData.model.trim() : undefined,
+        condition: isMachineSellOrRent ? formData.condition : undefined,
         price: Number(formData.price), negotiable: formData.negotiable, variety: formData.variety,
         harvestDate: formData.harvestDate, grade: formData.grade, organic: formData.organic, location, images: imageUrls,
       });
@@ -103,7 +118,7 @@ const CreateListing = () => {
                 return (
                   <div
                     key={cat}
-                    onClick={() => setFormData({ ...formData, category: cat })}
+                  onClick={() => setFormData((previous) => ({ ...previous, category: cat, ...(cat === 'machinery' ? { quantity: '1', unit: 'Piece' } : {}) }))}
                     className={`p-6 rounded-2xl border-2 cursor-pointer transition-all text-center ${formData.category === cat ? 'border-primary-600 bg-primary-50' : 'border-gray-200 hover:border-primary-300 bg-white'}`}
                   >
                     <div className="flex justify-center mb-2 text-primary-700"><CategoryIcon size={36} strokeWidth={1.8} /></div>
@@ -129,7 +144,27 @@ const CreateListing = () => {
               <textarea name="description" value={formData.description} onChange={handleChange} rows="4" className="w-full px-4 py-3 text-lg border-2 border-gray-200 rounded-xl focus:border-primary-500 outline-none" placeholder={t('createListing.descPlaceholder', 'Describe the quality, harvest condition, packaging etc.')} />
             </div>
 
-            <div className="flex gap-4">
+            {isMachineSellOrRent ? (
+              <div className="grid sm:grid-cols-2 gap-4">
+                <label className="block">
+                  <span className="mb-2 block text-sm font-bold text-gray-700">{t('listing.brand', 'Brand name')}</span>
+                  <input name="brand" value={formData.brand} onChange={handleChange} maxLength={100} className="w-full rounded-xl border-2 border-gray-200 px-4 py-3 focus:border-primary-500 outline-none" placeholder={t('createListing.brandPlaceholder', 'e.g. Mahindra')} />
+                </label>
+                <label className="block">
+                  <span className="mb-2 block text-sm font-bold text-gray-700">{t('listing.model', 'Model')}</span>
+                  <input name="model" value={formData.model} onChange={handleChange} maxLength={100} className="w-full rounded-xl border-2 border-gray-200 px-4 py-3 focus:border-primary-500 outline-none" placeholder={t('createListing.modelPlaceholder', 'e.g. 575 DI')} />
+                </label>
+                <label className="block sm:col-span-2">
+                  <span className="mb-2 block text-sm font-bold text-gray-700">{t('listing.condition', 'Machine condition')}</span>
+                  <select name="condition" value={formData.condition} onChange={handleChange} className="w-full rounded-xl border-2 border-gray-200 bg-white px-4 py-3 focus:border-primary-500 outline-none">
+                    <option value="new">{t('listing.conditionNew', 'New')}</option>
+                    <option value="used">{t('listing.conditionUsed', 'Used')}</option>
+                    <option value="refurbished">{t('listing.conditionRefurbished', 'Refurbished')}</option>
+                  </select>
+                </label>
+                <p className="sm:col-span-2 text-sm text-gray-500">{t('createListing.oneMachineNote', 'This listing is for one machine. Its brand and model identify the item.')}</p>
+              </div>
+            ) : <div className="flex gap-4">
               <div className="flex-1">
                 <label className="block text-sm font-bold text-gray-700 mb-2">{t('common.quantity', 'Quantity')}</label>
                 <input type="number" name="quantity" value={formData.quantity} onChange={handleChange} className="w-full px-4 py-3 text-lg border-2 border-gray-200 rounded-xl focus:border-primary-500 outline-none" />
@@ -146,7 +181,7 @@ const CreateListing = () => {
                   <option value="Hour">{t('units.hour', 'Hour')}</option>
                 </select>
               </div>
-            </div>
+            </div>}
             <div>
               <label className="block text-sm font-bold text-gray-700 mb-2">{t('listing.listingType', 'Listing type')}</label>
               <select name="type" value={formData.type} onChange={handleChange} className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl bg-white">
@@ -160,12 +195,26 @@ const CreateListing = () => {
           <div className="space-y-8 animate-in fade-in">
             <h2 className="text-2xl font-bold text-gray-900">{t('createListing.pricing', 'Pricing')}</h2>
             
-            {formData.category && (
+            {formData.category && !isMachinery && (
               <PriceReferenceWidget category={formData.category} location={[user?.location?.state, user?.location?.district].filter(Boolean).join(',')} currentPrice={formData.price} unit={formData.unit} commodity={formData.title} />
             )}
 
             <div>
-              <label className="block text-sm font-bold text-gray-700 mb-2">{t('createListing.expectedPrice', 'Expected Price')} (₹/{formData.unit})</label>
+              <label className="block text-sm font-bold text-gray-700 mb-2">
+                {isMachineSellOrRent
+                  ? (formData.type === 'rent' ? t('createListing.machineRentalRate', 'Rental rate') : t('createListing.machineSalePrice', 'Machine sale price'))
+                  : t('createListing.expectedPrice', 'Expected Price')}
+                {' '}(₹/{isMachineSellOrRent ? (formData.type === 'rent' ? formData.rentalRateUnit : t('units.piece', 'Piece')) : formData.unit})
+              </label>
+              {isMachineSellOrRent && formData.type === 'rent' && (
+                <label className="mb-3 block">
+                  <span className="mb-1 block text-sm font-semibold text-gray-700">{t('listing.rentalPeriod', 'Rental rate period')}</span>
+                  <select name="rentalRateUnit" value={formData.rentalRateUnit} onChange={handleChange} className="w-full rounded-xl border-2 border-gray-200 bg-white px-4 py-3">
+                    <option value="Day">{t('units.day', 'Day')}</option>
+                    <option value="Hour">{t('units.hour', 'Hour')}</option>
+                  </select>
+                </label>
+              )}
               <input type="number" name="price" value={formData.price} onChange={handleChange} className="w-full px-4 py-4 text-2xl font-bold border-2 border-gray-200 rounded-xl focus:border-primary-500 outline-none text-accent-600" placeholder="0" />
             </div>
 
@@ -182,7 +231,7 @@ const CreateListing = () => {
              
              <ImageUploader images={images} onChange={setImages} maxImages={5} label={t('createListing.productPhotos', 'Product Photos')} />
 
-             <div className="grid grid-cols-2 gap-4 mt-6">
+             {!isMachinery && <div className="grid grid-cols-2 gap-4 mt-6">
                 <div>
                   <label className="block text-sm font-bold text-gray-700 mb-2">{t('listing.variety')}</label>
                   <input name="variety" value={formData.variety} onChange={handleChange} className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-primary-500 outline-none" />
@@ -194,7 +243,7 @@ const CreateListing = () => {
                     <option value="B">{t('listing.gradeB', 'Grade B (Standard)')}</option>
                   </select>
                 </div>
-             </div>
+             </div>}
           </div>
         );
       case 5:

@@ -149,7 +149,19 @@
     "deleteError": "लिस्टिंग हटवता आली नाही.",
     "pricePerUnit": "प्रति युनिट किंमत",
     "updated": "लिस्टिंग अद्ययावत केली.",
-    "updateError": "लिस्टिंग अद्ययावत करता आली नाही."
+    "updateError": "लिस्टिंग अद्ययावत करता आली नाही.",
+    "editValidation": "शीर्षक, शून्यापेक्षा जास्त किंमत आणि शून्यापेक्षा जास्त प्रमाण भरा.",
+    "gradeC": "दर्जा C",
+    "brand": "ब्रँड",
+    "model": "मॉडेल",
+    "condition": "मशीनची स्थिती",
+    "conditionNew": "नवीन",
+    "conditionUsed": "वापरलेली",
+    "conditionRefurbished": "दुरुस्त केलेली",
+    "rentalPeriod": "भाड्याच्या दराचा कालावधी",
+    "machineDetails": "मशीनची माहिती",
+    "oneMachine": "एक मशीन",
+    "machineUnit": "मशीन"
   },
   "offers": {
     "makeOffer": "ऑफर करा",
@@ -210,7 +222,17 @@
       "accept": "ऑफर स्वीकारता आली नाही.",
       "reject": "ऑफर नाकारता आली नाही.",
       "counter": "प्रतिऑफर पाठवता आली नाही."
-    }
+    },
+    "counterTitle": "तुमची प्रतिप्रस्ताव किंमत द्या",
+    "counterDescription": "तुम्हाला मान्य असलेली किंमत लिहा.",
+    "counterPrice": "प्रतिप्रस्ताव किंमत",
+    "messageOptional": "संदेश (ऐच्छिक)",
+    "counterMessagePlaceholder": "खरेदीदारासाठी संदेश लिहा",
+    "sendCounter": "प्रतिप्रस्ताव पाठवा",
+    "counterSent": "प्रतिप्रस्ताव पाठवला.",
+    "counterError": "प्रतिप्रस्ताव पाठवता आला नाही.",
+    "counterValidation": "योग्य किंमत आणि उपलब्ध प्रमाण भरा.",
+    "seller": "विक्रेता"
   },
   "price": {
     "referencePrice": "संदर्भ किंमत",
@@ -644,7 +666,12 @@
     "requiredFields": "प्रकाशित करण्यापूर्वी शीर्षक, प्रमाण आणि किंमत भरा.",
     "published": "लिस्टिंग यशस्वीरीत्या प्रकाशित झाली.",
     "publishError": "लिस्टिंग प्रकाशित करता आली नाही.",
-    "productPhotos": "उत्पादनाचे फोटो"
+    "productPhotos": "उत्पादनाचे फोटो",
+    "brandPlaceholder": "उदा. महिंद्रा",
+    "modelPlaceholder": "उदा. 575 DI",
+    "oneMachineNote": "ही लिस्टिंग एका मशीनसाठी आहे. ब्रँड आणि मॉडेलमुळे मशीन ओळखता येईल.",
+    "machineRentalRate": "भाड्याचा दर",
+    "machineSalePrice": "मशीनची विक्री किंमत"
   },
   "howItWorks": {
     "title": "हे कसे कार्य करते",

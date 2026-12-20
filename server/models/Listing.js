@@ -43,6 +43,9 @@ const listingSchema = new mongoose.Schema(
       enum: ['sell', 'buy', 'rent'],
       default: 'sell',
     },
+    brand: { type: String, trim: true, maxlength: 100 },
+    model: { type: String, trim: true, maxlength: 100 },
+    condition: { type: String, enum: ['new', 'used', 'refurbished'] },
     price: {
       type: Number,
       required: [true, 'Please specify the price'],
@@ -52,6 +55,10 @@ const listingSchema = new mongoose.Schema(
       type: String,
       enum: ['KG', 'Quintal', 'Ton', 'Piece', 'Day', 'Acre', 'Hour'],
       default: 'KG',
+    },
+    priceUnit: {
+      type: String,
+      enum: ['KG', 'Quintal', 'Ton', 'Piece', 'Day', 'Acre', 'Hour'],
     },
     quantity: {
       type: Number,

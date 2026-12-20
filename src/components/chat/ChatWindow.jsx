@@ -54,7 +54,7 @@ export default function ChatWindow({ conversationId, conversation, userId, onBac
       setMessages((current) => [...current, { ...message, id: message._id, isMine: true, time: new Date(message.createdAt).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' }) }]);
       setText('');
       onSent?.();
-    } catch { toast.error(t('chat.send_error', 'Could not send message.')); }
+    } catch (error) { toast.error(error.response?.data?.message || t('chat.send_error', 'Could not send message.')); }
   };
 
   return (

@@ -7,7 +7,7 @@ const uploadImages = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'Please upload at least one image' });
     }
 
-    const urls = req.files.map(file => `/uploads/${file.filename}`);
+    const urls = await Promise.all(req.files.map(file => mediaUrl(file, 'image')));
     res.status(200).json({ success: true, data: { urls } });
   } catch (error) {
     next(error);
@@ -23,7 +23,7 @@ const uploadVideo = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'Please upload a video' });
     }
 
-    const url = `/uploads/${req.file.filename}`;
+    const url = await mediaUrl(req.file, 'video');
     res.status(200).json({ success: true, data: { url } });
   } catch (error) {
     next(error);
@@ -31,3 +31,21 @@ const uploadVideo = async (req, res, next) => {
 };
 
 module.exports = { uploadImages, uploadVideo };
+const cloudinary = require('cloudinary').v2;
+
+// Upload buffered media to the configured cloud provider. Local development
+// can continue to use files in server/uploads.
+const mediaUrl = async (file, resourceType) => {
+  if (!file.buffer) return `/uploads/${file.filename}`;
+  if (!process.env.CLOUDINARY_URL) {
+    throw Object.assign(new Error('Media storage is unavailable.'), { statusCode: 503 });
+  }
+  const result = await new Promise((resolve, reject) => {
+    const stream = cloudinary.uploader.upload_stream(
+      { resource_type: resourceType },
+      (error, uploaded) => error ? reject(error) : resolve(uploaded)
+    );
+    stream.end(file.buffer);
+  });
+  return result.secure_url;
+};

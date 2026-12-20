@@ -36,8 +36,10 @@ const connectDB = async () => {
   // Fallback: embedded in-memory MongoDB (perfect for local dev)
   try {
     console.log('[MongoDB] Starting embedded MongoDB (local dev mode)...');
-    const { MongoMemoryServer } = require('mongodb-memory-server');
-    _memServer = await MongoMemoryServer.create();
+    const { MongoMemoryReplSet } = require('mongodb-memory-server');
+    _memServer = await MongoMemoryReplSet.create({
+      replSet: { count: 1, storageEngine: 'wiredTiger' },
+    });
     const memUri = _memServer.getUri();
     await mongoose.connect(memUri);
     connectDB.mode = 'memory';

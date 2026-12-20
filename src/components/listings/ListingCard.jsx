@@ -8,6 +8,8 @@ const ListingCard = ({ listing }) => {
   const { t } = useTranslation();
 
   if (!listing) return null;
+  const isMachine = listing.category === 'machinery' || listing.categorySlug === 'machinery';
+  const priceUnit = listing.priceUnit || listing.unit;
 
   return (
     <Link to={`/listing/${listing.id}`} className="block group">
@@ -34,7 +36,7 @@ const ListingCard = ({ listing }) => {
           
           {/* Price Badge */}
           <div className="absolute bottom-2 right-2 bg-accent-600 text-white px-3 py-1.5 rounded-lg text-sm font-bold shadow-md">
-            ₹{listing.price} / {t(`units.${listing.unit}`, listing.unit || 'KG')}
+            ₹{listing.price} / {t(`units.${priceUnit?.toLowerCase()}`, priceUnit || 'KG')}
           </div>
         </div>
 
@@ -49,9 +51,16 @@ const ListingCard = ({ listing }) => {
             <span className="truncate">{listing.location}</span>
           </div>
           
-          <div className="text-sm text-gray-700 font-medium mb-3">
-            {t('common.quantity', 'Quantity')}: <span className="text-gray-900">{listing.quantity} {t(`units.${listing.unit}`, listing.unit || 'KG')}</span>
-          </div>
+          {isMachine ? (
+            <div className="text-sm text-gray-700 font-medium mb-3">
+              <span className="text-gray-900">{[listing.brand, listing.model].filter(Boolean).join(' ') || t('listing.oneMachine', 'One machine')}</span>
+              {listing.condition && <span className="ml-2 text-gray-500">· {t(`listing.condition${listing.condition[0].toUpperCase()}${listing.condition.slice(1)}`, listing.condition)}</span>}
+            </div>
+          ) : (
+            <div className="text-sm text-gray-700 font-medium mb-3">
+              {t('common.quantity', 'Quantity')}: <span className="text-gray-900">{listing.quantity} {t(`units.${listing.unit?.toLowerCase()}`, listing.unit || 'KG')}</span>
+            </div>
+          )}
 
           <div className="mt-auto pt-3 border-t border-gray-100 flex items-center justify-between text-xs text-gray-400">
             <div className="flex items-center gap-3">

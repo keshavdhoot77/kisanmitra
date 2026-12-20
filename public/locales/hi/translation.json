@@ -149,7 +149,19 @@
     "deleteError": "लिस्टिंग हटाई नहीं जा सकी।",
     "pricePerUnit": "प्रति इकाई कीमत",
     "updated": "लिस्टिंग अपडेट हुई।",
-    "updateError": "लिस्टिंग अपडेट नहीं हो सकी।"
+    "updateError": "लिस्टिंग अपडेट नहीं हो सकी।",
+    "editValidation": "शीर्षक, शून्य से अधिक कीमत और शून्य से अधिक मात्रा दर्ज करें।",
+    "gradeC": "ग्रेड C",
+    "brand": "ब्रांड",
+    "model": "मॉडल",
+    "condition": "मशीन की स्थिति",
+    "conditionNew": "नई",
+    "conditionUsed": "इस्तेमाल की हुई",
+    "conditionRefurbished": "मरम्मत की हुई",
+    "rentalPeriod": "किराये की दर की अवधि",
+    "machineDetails": "मशीन का विवरण",
+    "oneMachine": "एक मशीन",
+    "machineUnit": "मशीन"
   },
   "offers": {
     "makeOffer": "ऑफ़र करें",
@@ -210,7 +222,17 @@
       "accept": "ऑफ़र स्वीकार नहीं हो सका।",
       "reject": "ऑफ़र अस्वीकार नहीं हो सका।",
       "counter": "प्रति-प्रस्ताव नहीं भेजा जा सका।"
-    }
+    },
+    "counterTitle": "अपना जवाबी प्रस्ताव दें",
+    "counterDescription": "वह कीमत दर्ज करें जिसे आप स्वीकार करेंगे।",
+    "counterPrice": "जवाबी कीमत",
+    "messageOptional": "संदेश (वैकल्पिक)",
+    "counterMessagePlaceholder": "खरीदार के लिए संदेश लिखें",
+    "sendCounter": "जवाबी प्रस्ताव भेजें",
+    "counterSent": "जवाबी प्रस्ताव भेज दिया गया।",
+    "counterError": "जवाबी प्रस्ताव नहीं भेजा जा सका।",
+    "counterValidation": "सही कीमत और उपलब्ध मात्रा दर्ज करें।",
+    "seller": "विक्रेता"
   },
   "price": {
     "referencePrice": "संदर्भ मूल्य",
@@ -644,7 +666,12 @@
     "requiredFields": "प्रकाशित करने से पहले शीर्षक, मात्रा और कीमत भरें।",
     "published": "लिस्टिंग सफलतापूर्वक प्रकाशित हुई।",
     "publishError": "लिस्टिंग प्रकाशित नहीं हो सकी।",
-    "productPhotos": "उत्पाद की तस्वीरें"
+    "productPhotos": "उत्पाद की तस्वीरें",
+    "brandPlaceholder": "उदाहरण: महिंद्रा",
+    "modelPlaceholder": "उदाहरण: 575 DI",
+    "oneMachineNote": "यह लिस्टिंग एक मशीन के लिए है। ब्रांड और मॉडल से मशीन की पहचान होगी।",
+    "machineRentalRate": "किराये की दर",
+    "machineSalePrice": "मशीन की बिक्री कीमत"
   },
   "howItWorks": {
     "title": "यह कैसे काम करता है",

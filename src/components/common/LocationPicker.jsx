@@ -19,7 +19,7 @@ const LOCATION_DATA = {
   }
 };
 
-const LocationPicker = ({ value = {}, onChange, showVillage = false, compact = false }) => {
+const LocationPicker = ({ value = {}, onChange, showVillage = false, showTaluka = true, compact = false }) => {
   const { t } = useTranslation();
   
   const [states] = useState(LOCATION_DATA.states);
@@ -60,7 +60,7 @@ const LocationPicker = ({ value = {}, onChange, showVillage = false, compact = f
 
   const selectClasses = `w-full px-4 py-3 text-lg bg-white border-2 border-gray-200 rounded-xl outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-200 transition-colors min-h-[48px]`;
 
-  const containerClasses = compact ? "grid grid-cols-2 gap-3" : "grid grid-cols-1 md:grid-cols-3 gap-4";
+  const containerClasses = compact ? "grid grid-cols-2 gap-3" : `grid grid-cols-1 ${showTaluka ? 'md:grid-cols-3' : 'md:grid-cols-2'} gap-4`;
 
   return (
     <div className={containerClasses}>
@@ -89,7 +89,7 @@ const LocationPicker = ({ value = {}, onChange, showVillage = false, compact = f
         </select>
       </div>
 
-      <div>
+      {showTaluka && <div>
         <label className="block text-sm font-medium text-gray-700 mb-1">{t('location.taluka', 'Taluka / Tehsil')}</label>
         <select 
           value={value.taluka || ''} 
@@ -100,9 +100,9 @@ const LocationPicker = ({ value = {}, onChange, showVillage = false, compact = f
           <option value="">{t('location.selectTaluka', 'Select Taluka')}</option>
           {talukas.map(taluka => <option key={taluka.id} value={taluka.id}>{t(taluka.nameKey, taluka.name)}</option>)}
         </select>
-      </div>
+      </div>}
 
-      {showVillage && (
+      {showVillage && showTaluka && (
         <div className={compact ? "col-span-2" : ""}>
           <label className="block text-sm font-medium text-gray-700 mb-1">{t('location.village', 'Village')}</label>
           <input 

@@ -19,7 +19,7 @@ const Register = () => {
   const [formData, setFormData] = useState({
     name: '', email: '', phone: '', password: '', confirmPassword: '',
     userType: 'buyer',
-    state: '', district: '', taluka: '',
+    state: '', district: '',
     language: currentLanguage || i18n.resolvedLanguage || 'en',
     terms: false
   });
@@ -70,13 +70,16 @@ const Register = () => {
         location: {
           state: ({ MH: 'Maharashtra', UP: 'Uttar Pradesh', MP: 'Madhya Pradesh', BR: 'Bihar', RJ: 'Rajasthan' })[formData.state] || formData.state,
           district: ({ MH_PUN: 'Pune', MH_MUM: 'Mumbai', MH_NAG: 'Nagpur', UP_LKO: 'Lucknow', UP_KAN: 'Kanpur', MP_BHO: 'Bhopal', MP_IND: 'Indore' })[formData.district] || formData.district,
-          taluka: formData.taluka
         }
       });
       toast.success(t('register.success', 'Account created successfully!'));
       navigate('/dashboard');
     } catch (err) {
-      const message = err?.response?.data?.message || t('register.error', 'Failed to create account. Please try again.');
+      const response = err?.response?.data;
+      const errorDetails = Array.isArray(response?.errors)
+        ? response.errors.filter(Boolean).join(' ')
+        : typeof response?.errors === 'string' ? response.errors : '';
+      const message = errorDetails || response?.message || t('register.error', 'Failed to create account. Please try again.');
       toast.error(message);
     } finally {
       setLoading(false);
@@ -137,7 +140,7 @@ const Register = () => {
           {/* Step 2 */}
           {step === 2 && (
             <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-300">
-               <LocationPicker value={{ state: formData.state, district: formData.district, taluka: formData.taluka }} onChange={(location) => setFormData((previous) => ({ ...previous, state: location.state, district: location.district, taluka: location.taluka }))} />
+               <LocationPicker showTaluka={false} value={{ state: formData.state, district: formData.district }} onChange={(location) => setFormData((previous) => ({ ...previous, state: location.state, district: location.district }))} />
             </div>
           )}
 

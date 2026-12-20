@@ -50,6 +50,11 @@ const offerSchema = new mongoose.Schema(
       default: 'pending',
     },
     counterOffer: {
+      counteredBy: {
+        type: String,
+        enum: ['buyer', 'seller'],
+        default: 'seller',
+      },
       price: {
         type: Number,
         min: 0,
